@@ -35,7 +35,7 @@ def test_hacs_and_manifest_valid_json() -> None:
     assert manifest["domain"] == "dahua_h5a"
     assert manifest["name"] == "Open Dahua (Local NetSDK)"
     assert manifest["config_flow"] is True
-    assert manifest["version"] == "0.4.0"
+    assert manifest["version"] == "0.4.1"
 
     strings = json.loads((CC_DIR / "strings.json").read_text(encoding="utf-8"))
     expected_paths = _collect_key_paths(strings)

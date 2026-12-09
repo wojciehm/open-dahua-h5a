@@ -54,4 +54,4 @@ __all__ = [
     "parse_step1_challenge_response",
 ]
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"

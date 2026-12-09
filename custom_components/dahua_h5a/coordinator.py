@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import (
@@ -30,6 +31,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
+from .api.detection import DetectionController
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,6 +66,45 @@ class DahuaH5ACoordinator(DataUpdateCoordinator[CameraState]):
         self._event_attached = False
         self.active_events: dict[str, float] = {}
         self.last_event: CameraEvent | None = None
+        self.detection: DetectionController | None = None
+        self._detection_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.detection")
+
+    @property
+    def supports_detection_override(self) -> bool:
+        return self.device_info.device_type == "DH-H4A"
+
+    async def _prepare_detection(self) -> None:
+        if self.supports_detection_override and self.detection is None:
+            saved = await self._detection_store.async_load()
+            self.detection = DetectionController(self.client, self._detection_store.async_save, saved)
+
+    async def _get_camera_state(self) -> CameraState:
+        state = await self.client.get_full_state()
+        await self._prepare_detection()
+        if self.detection is not None:
+            await self.detection.refresh()
+        return state
+
+    async def _set_detection_mode(self, mode: str) -> bool:
+        await self._prepare_detection()
+        if self.detection is None:
+            raise DahuaH5AError("Detection overrides are not verified for this camera model")
+        return await self.detection.set_mode(mode)
+
+    async def async_set_detection_mode(self, mode: str) -> None:
+        await self.async_execute(self._set_detection_mode, mode)
+
+    async def async_set_motion_detection(self, enabled: bool) -> None:
+        if self.supports_detection_override:
+            await self.async_set_detection_mode("on" if enabled else "off")
+        else:
+            await self.async_execute(self.client.set_motion_detection, enabled)
+
+    async def async_set_human_detection(self, enabled: bool) -> None:
+        if self.supports_detection_override and enabled:
+            await self.async_set_detection_mode("on")
+        else:
+            await self.async_execute(self.client.set_human_detection, enabled)
 
     async def _ensure_connected(self) -> None:
         """Connect to the camera and attach event listener if not already connected."""
@@ -75,6 +116,8 @@ class DahuaH5ACoordinator(DataUpdateCoordinator[CameraState]):
             try:
                 await self.client.attach_events()
                 self._event_attached = True
+            except DahuaAuthError:
+                raise
             except DahuaH5AError as err:
                 _LOGGER.debug("Could not attach event stream yet: %s", err)
 
@@ -125,7 +168,7 @@ class DahuaH5ACoordinator(DataUpdateCoordinator[CameraState]):
         async with self._lock:
             try:
                 await self._ensure_connected()
-                return await self.client.get_full_state()
+                return await self._get_camera_state()
             except DahuaAuthError as err:
                 await self.client.close()
                 self._event_attached = False
@@ -142,7 +185,7 @@ class DahuaH5ACoordinator(DataUpdateCoordinator[CameraState]):
                     await self.client.close()
                     self._event_attached = False
                     await self._ensure_connected()
-                    return await self.client.get_full_state()
+                    return await self._get_camera_state()
                 except DahuaAuthError as auth_err:
                     await self.client.close()
                     self._event_attached = False

@@ -100,6 +100,14 @@
       },
       "ptz_preset": {
         "name": "Preset PTZ"
+      },
+      "detection_mode": {
+        "name": "Modalità di rilevamento",
+        "state": {
+          "scheduled": "Secondo programmazione",
+          "on": "Attivazione forzata",
+          "off": "Disattivato"
+        }
       }
     },
     "number": {

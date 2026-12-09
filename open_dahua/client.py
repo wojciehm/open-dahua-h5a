@@ -21,6 +21,8 @@ from .models import (
 )
 from .protocol import DahuaNetSdkProtocolClient
 
+RPC_INTERFACE_NOT_FOUND = 268632064
+
 PTZ_DIRECTION_MAP: dict[str, str] = {
     "up": "Up",
     "down": "Down",
@@ -64,6 +66,10 @@ class DahuaH5AClient:
         )
         self._ptz_object_id: int | None = None
         self._speak_object_id: int | None = None
+        self._speak_service_supported: bool | None = None
+        self._ptz_presets_supported: bool | None = None
+        self._device_type: str | None = None
+        self.smart_tracking_supported: bool | None = None
 
     async def __aenter__(self) -> DahuaH5AClient:
         await self.connect()
@@ -76,6 +82,10 @@ class DahuaH5AClient:
         """Connect and authenticate over Port 37777."""
         self._ptz_object_id = None
         self._speak_object_id = None
+        self._speak_service_supported = None
+        self._ptz_presets_supported = None
+        self._device_type = None
+        self.smart_tracking_supported = None
         return await self.protocol.connect()
 
     async def close(self) -> None:
@@ -140,6 +150,7 @@ class DahuaH5AClient:
     async def get_device_info(self) -> DeviceInfo:
         """Query hardware, firmware, serial, and machine name metadata."""
         dev_type_r = await self.rpc("magicBox.getDeviceType")
+        self._device_type = str((dev_type_r.get("params") or {}).get("type", ""))
         hw_r = await self.rpc("magicBox.getHardwareVersion")
         sw_r = await self.rpc("magicBox.getSoftwareVersion")
         sn_r = await self.rpc("magicBox.getSerialNo")
@@ -204,7 +215,9 @@ class DahuaH5AClient:
         """Fetch the `SmartMotionDetect` configuration dictionary for channel 0."""
         table = await self.get_config("SmartMotionDetect")
         if isinstance(table, list) and table and isinstance(table[0], dict):
+            self.smart_tracking_supported = "SmartTrack" in table[0]
             return table[0]
+        self.smart_tracking_supported = False
         return {}
 
     async def set_smart_motion(
@@ -222,6 +235,8 @@ class DahuaH5AClient:
             raise DahuaH5AError("SmartMotionDetect table is empty or unavailable")
 
         cfg = table[0]
+        if smart_track is not None and "SmartTrack" not in cfg:
+            raise DahuaH5AError("Camera does not expose local SmartTrack control")
         if enabled is not None:
             cfg["Enable"] = bool(enabled)
         obj_types = cfg.setdefault("ObjectTypes", {})
@@ -249,6 +264,12 @@ class DahuaH5AClient:
 
     async def set_human_detection(self, enabled: bool) -> bool:
         """Enable or disable AI Human Detection."""
+        if self._device_type is None:
+            response = await self.rpc("magicBox.getDeviceType", raise_on_error=True)
+            self._device_type = str((response.get("params") or {}).get("type", ""))
+        if self._device_type == "DH-H4A":
+            # H4A has a fixed Human object filter. Its writable toggle is Enable.
+            return await self.set_smart_motion(enabled=enabled)
         return await self.set_smart_motion(human=enabled)
 
     async def set_pet_detection(self, enabled: bool) -> bool:
@@ -551,9 +572,19 @@ class DahuaH5AClient:
         coax = await self.rpc("CoaxialControlIO.getStatus", {"channel": 0})
         coax_status = (coax.get("params") or {}).get("status") or {}
         sound_cfg = await self.get_config("Sound")
-        spk_obj = await self._get_speak_object()
-        spk_resp = await self.rpc("speak.getStatus", None, object_id=spk_obj)
-        spk_info = ((spk_resp.get("params") or {}).get("Info")) or {}
+        spk_info: dict[str, Any] = {}
+        if self._speak_service_supported is not False:
+            try:
+                spk_obj = await self._get_speak_object()
+                spk_resp = await self.rpc("speak.getStatus", None, object_id=spk_obj)
+                spk_info = ((spk_resp.get("params") or {}).get("Info")) or {}
+                self._speak_service_supported = True
+            except DahuaRpcError as err:
+                # H4A supports detection but has no speak RPC interface.
+                # Keep the independent coaxial status and other camera features.
+                if not isinstance(err.error, dict) or err.error.get("code") != RPC_INTERFACE_NOT_FOUND:
+                    raise
+                self._speak_service_supported = False
 
         speaker_on = (
             str(coax_status.get("Speaker", "Off")).lower() == "on"
@@ -718,8 +749,17 @@ class DahuaH5AClient:
 
     async def ptz_get_presets(self) -> list[PtzPreset]:
         """Return all configured PTZ presets on the camera."""
+        if self._ptz_presets_supported is False:
+            return []
         obj_id = await self._get_ptz_object()
-        resp = await self.rpc("ptz.getPresets", None, object_id=obj_id, raise_on_error=True)
+        try:
+            resp = await self.rpc("ptz.getPresets", None, object_id=obj_id, raise_on_error=True)
+        except DahuaRpcError as err:
+            if not isinstance(err.error, dict) or err.error.get("code") != RPC_INTERFACE_NOT_FOUND:
+                raise
+            self._ptz_presets_supported = False
+            return []
+        self._ptz_presets_supported = True
         raw_list = (resp.get("params") or {}).get("presets") or []
         presets: list[PtzPreset] = []
         for item in raw_list:
@@ -848,8 +888,8 @@ class DahuaH5AClient:
         return CameraState(
             privacy_mode=privacy,
             smart_motion_enabled=bool(smart_cfg.get("Enable", False)),
-            human_detection=bool(obj_types.get("Human", False)),
-            pet_detection=bool(obj_types.get("Animal", False)),
+            human_detection=bool(smart_cfg.get("Enable", False) and obj_types.get("Human", False)),
+            pet_detection=bool(smart_cfg.get("Enable", False) and obj_types.get("Animal", False)),
             smart_track=bool(smart_cfg.get("SmartTrack", False)),
             smart_sensitivity=str(smart_cfg.get("Sensitivity", "Middle")),
             motion_detection=motion,

@@ -133,18 +133,37 @@ class DahuaH5ASwitch(DahuaH5AEntity, SwitchEntity):
         self.entity_description = description
 
     @property
+    def available(self) -> bool:
+        """Only offer tracking when the camera exposes its local control field."""
+        if self.entity_description.key == "smart_tracking":
+            return super().available and self.coordinator.client.smart_tracking_supported is True
+        return super().available
+
+    @property
     def is_on(self) -> bool:
         """Return True if the switch is on."""
         return self.entity_description.value_fn(self.coordinator.data)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the switch on."""
+        if self.entity_description.key == "motion_detection":
+            await self.coordinator.async_set_motion_detection(True)
+            return
+        if self.entity_description.key == "human_detection":
+            await self.coordinator.async_set_human_detection(True)
+            return
         await self.coordinator.async_execute(
             self.entity_description.turn_on_fn, self.coordinator.client
         )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the switch off."""
+        if self.entity_description.key == "motion_detection":
+            await self.coordinator.async_set_motion_detection(False)
+            return
+        if self.entity_description.key == "human_detection":
+            await self.coordinator.async_set_human_detection(False)
+            return
         await self.coordinator.async_execute(
             self.entity_description.turn_off_fn, self.coordinator.client
         )

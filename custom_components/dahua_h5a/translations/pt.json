@@ -100,6 +100,14 @@
       },
       "ptz_preset": {
         "name": "Predefinição PTZ"
+      },
+      "detection_mode": {
+        "name": "Modo de deteção",
+        "state": {
+          "scheduled": "Conforme o programa",
+          "on": "Ativação forçada",
+          "off": "Desligado"
+        }
       }
     },
     "number": {

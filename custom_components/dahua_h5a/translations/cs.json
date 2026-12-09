@@ -100,6 +100,14 @@
       },
       "ptz_preset": {
         "name": "PTZ předvolba"
+      },
+      "detection_mode": {
+        "name": "Režim detekce",
+        "state": {
+          "scheduled": "Podle plánu",
+          "on": "Vynuceně zapnuto",
+          "off": "Vypnuto"
+        }
       }
     },
     "number": {

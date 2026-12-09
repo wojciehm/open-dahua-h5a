@@ -148,15 +148,11 @@ class DahuaH5ACamera(DahuaH5AEntity, Camera):
 
     async def async_enable_motion_detection(self) -> None:
         """Enable motion detection."""
-        await self.coordinator.async_execute(
-            self.coordinator.client.set_motion_detection, True
-        )
+        await self.coordinator.async_set_motion_detection(True)
 
     async def async_disable_motion_detection(self) -> None:
         """Disable motion detection."""
-        await self.coordinator.async_execute(
-            self.coordinator.client.set_motion_detection, False
-        )
+        await self.coordinator.async_set_motion_detection(False)
 
     async def async_ptz_move(
         self, direction: str, speed: int = 4, duration: float = 0.5

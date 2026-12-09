@@ -100,6 +100,14 @@
       },
       "ptz_preset": {
         "name": "云台预置点 (PTZ)"
+      },
+      "detection_mode": {
+        "name": "侦测模式",
+        "state": {
+          "scheduled": "按计划",
+          "on": "强制开启",
+          "off": "关闭"
+        }
       }
     },
     "number": {

@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import DahuaH5ACoordinator
 from .entity import DahuaH5AEntity
+from .api.detection import DETECTION_MODES
 
 NIGHT_VISION_OPTIONS = ["auto", "off", "on"]
 
@@ -27,6 +28,26 @@ async def async_setup_entry(
             DahuaH5APresetSelect(coordinator),
         ]
     )
+    if coordinator.supports_detection_override:
+        async_add_entities([DahuaDetectionModeSelect(coordinator)])
+
+
+class DahuaDetectionModeSelect(DahuaH5AEntity, SelectEntity):
+    """Select the saved camera plan or an explicit manual override."""
+
+    _attr_translation_key = "detection_mode"
+    _attr_icon = "mdi:motion-sensor"
+    _attr_options = list(DETECTION_MODES)
+
+    def __init__(self, coordinator: DahuaH5ACoordinator) -> None:
+        super().__init__(coordinator, "detection_mode")
+
+    @property
+    def current_option(self) -> str | None:
+        return self.coordinator.detection.mode if self.coordinator.detection else None
+
+    async def async_select_option(self, option: str) -> None:
+        await self.coordinator.async_set_detection_mode(option)
 
 
 class DahuaH5ANightVisionSelect(DahuaH5AEntity, SelectEntity):

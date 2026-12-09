@@ -3,7 +3,7 @@
 <!-- Briefly describe what this PR changes or which camera model/feature it adds. -->
 
 - **Related Issue:** Fixes #
-- **Tested Hardware & Firmware:** <!-- e.g. Dahua DH-F3D-PV (FW V2.860...) -->
+- **Tested Hardware & Firmware:** <!-- e.g. Dahua DH-H4A (FW 2.840.0000000.9.R) -->
 
 ## Checklist
 

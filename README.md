@@ -31,14 +31,13 @@ Modern consumer/IoT Dahua and Imou cameras disable the legacy Port `80` HTTP `/c
 | :---: | :--- | :--- | :--- |
 | <img src="assets/dahua-h5a-camera.webp" alt="Dahua DH-H5A" width="84" /> | [**Dahua `DH-H5A`**](docs/cameras/dh-h5a.md)<br/><sub>`IPC-H5A` · Hero 5MP Wi-Fi 6 PTZ</sub> | **Tier 1 — Reference**<br/><sub>Tested by [@wojciehm](https://github.com/wojciehm)</sub> | 31 HA entities: PTZ + Presets, Privacy Shutter (`AELensMask`), AI Human/Pet/Cry, Auto-Tracking, Night Vision, Siren, MicroSD, 5MP H.265 RTSP |
 | <img src="assets/dahua-h4a-camera.webp" alt="Dahua DH-H4A" width="84" /> | [**Dahua `DH-H4A`**](docs/cameras/dh-h4a.md)<br/><sub>Hero A1 · 4MP Wi-Fi Pan/Tilt</sub> | **Tier 2 — Verified** ([PR #2](https://github.com/wojciehm/open-dahua-h5a/pull/2))<br/><sub>Tested by [@Cooper-Dale](https://github.com/Cooper-Dale)</sub> | Motion events, manual detection override & saved schedule restoration (`DetectionController`), AI Human detection, full state polling, RTSP, MicroSD |
-| <img src="assets/dahua-f3d-pv-camera.webp" alt="Dahua DH-F3D-PV" width="84" /> | [**Dahua `DH-F3D-PV`**](docs/cameras/dh-f3d-pv.md)<br/><sub>Outdoor 3MP Deterrence Bullet</sub> | **Tier 2 — Field Tested** ([#1](https://github.com/wojciehm/open-dahua-h5a/issues/1))<br/><sub>Tested by [@alexanderwohlrab1982-a11y](https://github.com/alexanderwohlrab1982-a11y)</sub> | Port `37777` NetSDK + RTSP, AI Human/Vehicle, `speak.startPlay` Siren, `LightingLink` local deterrence floodlight on motion |
 | <kbd>&nbsp;+&nbsp;</kbd> | [**Add Your Model**](docs/cameras/_TEMPLATE.md)<br/><sub>Hero · Picoo · Ranger · Turret</sub> | **PRs Welcome**<br/><sub>Community Hardware</sub> | Copy [`docs/cameras/_TEMPLATE.md`](docs/cameras/_TEMPLATE.md), probe your camera with `odh info` / `odh status`, and submit a PR! |
 
 ---
 
 ## Why Port `37777` Instead of HTTP Port `80`?
 
-On modern consumer/IoT Dahua cameras (such as **Dahua `DH-H5A`**, **`DH-H4A`**, **`DH-F3D-PV`**, Hero, and Picoo series), firmware explicitly disables the legacy HTTP Web UI and `/cgi-bin/*.cgi` API (`"DeviceWebCaps": {"SupportLocalWebSource": false, "SupportWebService": false}`). Port `80` only runs a minimal `gSOAP/2.8` ONVIF endpoint (or does not respond to HTTP at all), while **Port `37777`** exposes the complete JSON-RPC control plane encapsulated inside 32-byte DVR2 binary frames (`0xa0` login + `0xf6` JSON-RPC).
+On modern consumer/IoT Dahua cameras (such as **Dahua `DH-H5A`**, **`DH-H4A`**, Hero, and Picoo series), firmware explicitly disables the legacy HTTP Web UI and `/cgi-bin/*.cgi` API (`"DeviceWebCaps": {"SupportLocalWebSource": false, "SupportWebService": false}`). Port `80` only runs a minimal `gSOAP/2.8` ONVIF endpoint (or does not respond to HTTP at all), while **Port `37777`** exposes the complete JSON-RPC control plane encapsulated inside 32-byte DVR2 binary frames (`0xa0` login + `0xf6` JSON-RPC).
 
 See [`docs/PROTOCOL_SPEC.md`](docs/PROTOCOL_SPEC.md) for the full byte-level specification, including the `DH_Superencipherment` Base62 password hash and `0xf6` frame reassembly rules.
 
@@ -62,7 +61,7 @@ The repository is available in the **HACS Default Store** (`custom_components/da
 ![Open Dahua Live Device View in Home Assistant](assets/dahua-h5a-home-assistant-live-device.webp)
 
 > **Per-camera entity lists, RPC tables & firmware quirks:**  
-> Every camera model exposes different NetSDK tables and hardware capabilities. Check your model's dedicated page under [`docs/cameras/`](docs/cameras/) (for example [`docs/cameras/dh-h5a.md`](docs/cameras/dh-h5a.md) for the 31 entities and `LightGlobal` LED notes on `DH-H5A`, [`docs/cameras/dh-h4a.md`](docs/cameras/dh-h4a.md) for `DH-H4A` detection mode overrides, or [`docs/cameras/dh-f3d-pv.md`](docs/cameras/dh-f3d-pv.md) for `DH-F3D-PV`).
+> Every camera model exposes different NetSDK tables and hardware capabilities. Check your model's dedicated page under [`docs/cameras/`](docs/cameras/) (for example [`docs/cameras/dh-h5a.md`](docs/cameras/dh-h5a.md) for the 31 entities and `LightGlobal` LED notes on `DH-H5A`, or [`docs/cameras/dh-h4a.md`](docs/cameras/dh-h4a.md) for `DH-H4A` detection mode overrides).
 
 ---
 
@@ -190,4 +189,3 @@ Thank you to everyone who has contributed code, protocol probes, firmware notes,
 
 - **[`@wojciehm`](https://github.com/wojciehm)** — Project creator, NetSDK Port `37777` clean-room protocol & `DH-H5A` reference implementation
 - **[`@Cooper-Dale`](https://github.com/Cooper-Dale)** — `DH-H4A` (`Hero A1`) support, optional-RPC fallbacks, `DetectionController` & saved schedule overrides ([#2](https://github.com/wojciehm/open-dahua-h5a/pull/2))
-- **[`@alexanderwohlrab1982-a11y`](https://github.com/alexanderwohlrab1982-a11y)** — `DH-F3D-PV` outdoor active-deterrence camera field testing & feedback ([#1](https://github.com/wojciehm/open-dahua-h5a/issues/1))

@@ -23,7 +23,7 @@ Both components (`open_dahua/` for standalone Python/CLI and `custom_components/
 1. **Never swallow `DahuaAuthError`:**  
    Dahua firmware locks the camera account after repeated failed logins. Any graceful fallback wrapper (such as ignoring unsupported `configManager.getConfig` tables on fixed-lens models) **must** re-raise `DahuaAuthError` untouched so `DahuaH5ACoordinator` immediately raises `ConfigEntryAuthFailed` and stops background polling.
 2. **No unsafe or unverified writes exposed as switches:**  
-   Some Dahua config tables advertise capabilities (`getCaps`) that are cloud-only no-ops locally (e.g. `CoaxialControlIO.control` on `DH-F3D-PV`) or corrupt NVRAM blocks when written via JSON-RPC (e.g. `LightGlobal` on `DH-H5A` `V2.860.0000000.26.R`). Only expose writable entities (`switch`, `number`, `select`) that have been verified safe and reversible on real hardware; use read-only `binary_sensor` / `sensor` entities otherwise.
+   Some Dahua config tables advertise capabilities (`getCaps`) that are cloud-only no-ops locally (e.g. `CoaxialControlIO.control` on cloud-deterrence bullet models) or corrupt NVRAM blocks when written via JSON-RPC (e.g. `LightGlobal` on `DH-H5A` `V2.860.0000000.26.R`). Only expose writable entities (`switch`, `number`, `select`) that have been verified safe and reversible on real hardware; use read-only `binary_sensor` / `sensor` entities otherwise.
 3. **Never commit secrets or raw binary flash dumps:**  
    Redact serial numbers, passwords, RTSP URLs, and never attach raw `exportPackConfig` `.bin` files (which contain encrypted device credentials and Wi-Fi PSKs).
 

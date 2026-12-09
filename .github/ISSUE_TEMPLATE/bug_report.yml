@@ -13,7 +13,7 @@ body:
     attributes:
       label: Camera Model
       description: Exact model printed on the label or returned by `odh info`
-      placeholder: "e.g. Dahua DH-H5A / Dahua DH-F3D-PV / Imou Ranger RC"
+      placeholder: "e.g. Dahua DH-H5A / Dahua DH-H4A / Imou Ranger RC"
     validations:
       required: true
 

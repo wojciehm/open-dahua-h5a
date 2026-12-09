@@ -29,24 +29,24 @@
 
 ## Supported Camera Features (`DH-H5A`)
 
-| Feature | Status | Home Assistant Entity / Service | Port `37777` RPC / Config Table | CLI Subcommand (`odh`) |
-| :--- | :---: | :--- | :--- | :--- |
-| **Privacy Mode (Physical Lens Mask)** | ✅ | `switch.<cam>_privacy_mode`, `binary_sensor.<cam>_privacy_active` | `AELensMask` (`Status: true/false`) | `odh privacy [on\|off]` |
-| **AI Human Detection** | ✅ | `switch.<cam>_human_detection`, `binary_sensor.<cam>_human_detected` | `SmartMotionDetect` (`ObjectTypes.Human`) | `odh human-detect [on\|off]` |
-| **AI Pet / Animal Detection** | ✅ | `switch.<cam>_pet_detection` | `SmartMotionDetect` (`ObjectTypes.Animal`) | `odh pet-detect [on\|off]` |
-| **Smart Auto-Tracking (PTZ)** | ✅ | `switch.<cam>_smart_tracking` | `SmartMotionDetect` (`SmartTrack`) | `odh smart-track [on\|off]` |
-| **Motion Detection & Sensitivity** | ✅ | `switch.<cam>_motion_detection`, `binary_sensor.<cam>_motion` | `MotionDetect` + `SmartMotionDetect` (`Low`/`Middle`/`High`) | `odh motion-detect [on\|off] [--sensitivity ...]` |
-| **Abnormal Sound / Baby Cry Detection** | ✅ | `switch.<cam>_audio_detection`, `number.<cam>_audio_sensitivity`, `binary_sensor.<cam>_sound_detected` | `AudioDetect` (`Enable`, `AnomalyDetect`, `AnomalySensitive`) | `odh audio-detect [on\|off] [--sensitivity 1..100]` |
-| **Front Status Indicator LED** | 📖 Read-Only | `binary_sensor.<cam>_status_led` *(diagnostic)* | `LightGlobal` (`Enable` — *see firmware warning below*) | `odh status` *(avoid `odh led`)* |
-| **Night Vision & ICR Filter** | ✅ | `select.<cam>_night_vision_mode` (`auto` / `off` / `on`) | `Lighting` (`Auto`/`Manual`/`Off`) + `VideoInDayNight` (`Brightness`/`Color`/`BlackWhite`) | `odh night-vision [auto\|night\|day]` |
-| **Image 180° Flip & Horizontal Mirror** | ✅ | `switch.<cam>_flip`, `switch.<cam>_mirror` | `VideoInOptions` + `VideoImageControl` | `odh flip [on\|off]`, `odh mirror [on\|off]` |
-| **Mic / Speaker Volume & Denoise** | ✅ | `number.<cam>_microphone_volume`, `number.<cam>_speaker_volume`, `switch.<cam>_audio_encode` | `AudioInputVolume`, `AudioOutputVolume`, `AudioInDenoise`, `Encode` | `odh volume [--mic N] [--speaker N] [--denoise on\|off]` |
-| **Built-in Siren / Audio Alarm** | ✅ | `button.<cam>_siren`, `dahua_h5a.trigger_siren` | `CoaxialControlIO` + `speak.startPlay` + `Sound` | `odh siren [status\|on\|off] [--duration S] [--volume N]` |
-| **PTZ Pan / Tilt / Presets / Calibration** | ✅ | `button.<cam>_ptz_*`, `select.<cam>_ptz_preset`, `sensor.<cam>_ptz_*`, `dahua_h5a.ptz_*` | `ptz.factory.instance` -> `ptz.start`, `ptz.stop`, `ptz.gotoPreset`, `ptz.restartPtz` | `odh ptz <up\|down\|left\|right\|preset\|calibrate>` |
-| **MicroSD Storage Telemetry** | ✅ | `sensor.<cam>_sd_status`, `sensor.<cam>_sd_used_percent`, `sensor.<cam>_sd_free_gb` | `storage.getDeviceAllInfo` | `odh storage` |
-| **Real-Time Event Stream** | ✅ | Real-time push binary sensors & `dahua_h5a_event` bus events | `eventManager.attach` -> `client.notifyEventStream` & `eventManager.getEventIndexes` | `odh events` |
-| **5MP RTSP Snapshot & Streams** | ✅ | `camera.<cam>` | `rtsp://<host>:554/cam/realmonitor?channel=1&subtype=0\|1` | `odh snapshot -o snap.jpg` |
-| **Binary NVRAM Backup / Restore** | ✅ | Python API (`export_pack_config` / `import_pack_config`) | `configManager.exportPackConfig` / `configManager.importPackConfig` | Python API |
+| Feature | Status | HA Entities & CLI (`odh`) | Port `37777` RPC / Config Table |
+| :--- | :---: | :--- | :--- |
+| **Privacy Mode (Lens Mask)** | ✅ | `switch.<cam>_privacy_mode`, `binary_sensor.<cam>_privacy_active`<br/><sub>CLI: `odh privacy [on\|off]`</sub> | `AELensMask` (`Status: true/false`) |
+| **AI Human Detection** | ✅ | `switch.<cam>_human_detection`, `binary_sensor.<cam>_human_detected`<br/><sub>CLI: `odh human-detect [on\|off]`</sub> | `SmartMotionDetect` (`ObjectTypes.Human`) |
+| **AI Pet Detection** | ✅ | `switch.<cam>_pet_detection`<br/><sub>CLI: `odh pet-detect [on\|off]`</sub> | `SmartMotionDetect` (`ObjectTypes.Animal`) |
+| **Smart Auto-Tracking** | ✅ | `switch.<cam>_smart_tracking`<br/><sub>CLI: `odh smart-track [on\|off]`</sub> | `SmartMotionDetect` (`SmartTrack`) |
+| **Motion Detection** | ✅ | `switch.<cam>_motion_detection`, `binary_sensor.<cam>_motion`<br/><sub>CLI: `odh motion-detect [on\|off]`</sub> | `MotionDetect` + `SmartMotionDetect` (`Low`/`Middle`/`High`) |
+| **Sound / Baby Cry Detection** | ✅ | `switch.<cam>_audio_detection`, `number.<cam>_audio_sensitivity`, `binary_sensor.<cam>_sound_detected`<br/><sub>CLI: `odh audio-detect [on\|off]`</sub> | `AudioDetect` (`Enable`, `AnomalyDetect`, `AnomalySensitive`) |
+| **Front Status LED** | 📖 | `binary_sensor.<cam>_status_led` *(read-only diagnostic)*<br/><sub>CLI: `odh status` *(avoid `odh led`)*</sub> | `LightGlobal` (`Enable` — *see warning below*) |
+| **Night Vision & ICR** | ✅ | `select.<cam>_night_vision_mode` (`auto` / `off` / `on`)<br/><sub>CLI: `odh night-vision [auto\|night\|day]`</sub> | `Lighting` (`Auto`/`Manual`/`Off`) + `VideoInDayNight` |
+| **Image Flip & Mirror** | ✅ | `switch.<cam>_flip`, `switch.<cam>_mirror`<br/><sub>CLI: `odh flip [on\|off]`, `odh mirror [on\|off]`</sub> | `VideoInOptions` + `VideoImageControl` |
+| **Mic / Speaker Volume** | ✅ | `number.<cam>_microphone_volume`, `number.<cam>_speaker_volume`, `switch.<cam>_audio_encode`<br/><sub>CLI: `odh volume [--mic N] [--speaker N]`</sub> | `AudioInputVolume`, `AudioOutputVolume`, `AudioInDenoise`, `Encode` |
+| **Built-in Siren** | ✅ | `button.<cam>_siren`, `dahua_h5a.trigger_siren`<br/><sub>CLI: `odh siren [status\|on\|off]`</sub> | `CoaxialControlIO` + `speak.startPlay` + `Sound` |
+| **PTZ & Presets** | ✅ | `button.<cam>_ptz_*`, `select.<cam>_ptz_preset`, `sensor.<cam>_ptz_*`, `dahua_h5a.ptz_*`<br/><sub>CLI: `odh ptz <up\|down\|left\|right\|preset>`</sub> | `ptz.factory.instance` -> `ptz.start`, `ptz.stop`, `ptz.gotoPreset`, `ptz.restartPtz` |
+| **MicroSD Telemetry** | ✅ | `sensor.<cam>_sd_status`, `sensor.<cam>_sd_used_percent`, `sensor.<cam>_sd_free_gb`<br/><sub>CLI: `odh storage`</sub> | `storage.getDeviceAllInfo` |
+| **Real-Time Events** | ✅ | Push `binary_sensor.*` & `dahua_h5a_event` bus events<br/><sub>CLI: `odh events`</sub> | `eventManager.attach` -> `client.notifyEventStream` & `getEventIndexes` |
+| **5MP RTSP & Snapshots** | ✅ | `camera.<cam>`<br/><sub>CLI: `odh snapshot -o snap.jpg`</sub> | `rtsp://<host>:554` (`/cam/realmonitor`, `subtype=0\|1`) |
+| **Binary NVRAM Backup** | ✅ | Python API (`export_pack_config` / `import_pack_config`) | `configManager.exportPackConfig` / `importPackConfig` |
 
 ---
 

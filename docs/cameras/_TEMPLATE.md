@@ -32,22 +32,22 @@ Use:
 - `❌` — Advertised or expected, but non-functional over local Port `37777`
 - `➖ N/A` — Hardware does not have this physical feature (e.g. no PTZ on fixed bullet camera)
 
-| Feature | Status | Home Assistant Entity / Service | Port `37777` RPC / Config Table | CLI Subcommand (`odh`) |
-| :--- | :---: | :--- | :--- | :--- |
-| **RTSP Live Stream & Snapshots** | ✅ | `camera.<cam>` | `rtsp://<host>:554/cam/realmonitor?channel=1&subtype=0\|1` | `odh snapshot -o snap.jpg` |
-| **Privacy Mode (Physical Lens Mask)** | ✅ / ➖ N/A | `switch.<cam>_privacy_mode` | `AELensMask` (`Status: true/false`) | `odh privacy [on\|off]` |
-| **AI Human Detection** | ✅ | `switch.<cam>_human_detection` | `SmartMotionDetect` (`ObjectTypes.Human`) | `odh human-detect [on\|off]` |
-| **AI Pet / Vehicle Detection** | ✅ | `switch.<cam>_pet_detection` | `SmartMotionDetect` (`ObjectTypes.Animal` / `Vehicle`) | `odh pet-detect [on\|off]` |
-| **Smart Auto-Tracking (PTZ)** | ✅ / ➖ N/A | `switch.<cam>_smart_tracking` | `SmartMotionDetect` (`SmartTrack`) | `odh smart-track [on\|off]` |
-| **Motion Detection & Sensitivity** | ✅ | `switch.<cam>_motion_detection` | `MotionDetect` + `SmartMotionDetect` | `odh motion-detect [on\|off]` |
-| **Abnormal Sound / Baby Cry Detection** | ✅ / ➖ N/A | `switch.<cam>_audio_detection` | `AudioDetect` | `odh audio-detect [on\|off]` |
-| **Night Vision & Illumination** | ✅ | `select.<cam>_night_vision_mode` | `Lighting` / `Lighting_V2` + `VideoInDayNight` | `odh night-vision [auto\|night\|day]` |
-| **Image 180° Flip & Horizontal Mirror** | ✅ | `switch.<cam>_flip`, `switch.<cam>_mirror` | `VideoInOptions` + `VideoImageControl` | `odh flip`, `odh mirror` |
-| **Mic / Speaker Volume** | ✅ | `number.<cam>_microphone_volume`, `number.<cam>_speaker_volume` | `AudioInputVolume`, `AudioOutputVolume`, `Encode` | `odh volume` |
-| **Built-in Siren / Audio Alarm** | ✅ | `button.<cam>_siren` | `speak.startPlay` / `CoaxialControlIO` | `odh siren` |
-| **PTZ Pan / Tilt / Presets** | ✅ / ➖ N/A | `button.<cam>_ptz_*`, `select.<cam>_ptz_preset` | `ptz.factory.instance` -> `ptz.*` | `odh ptz ...` |
-| **MicroSD Storage Telemetry** | ✅ | `sensor.<cam>_sd_*` | `storage.getDeviceAllInfo` | `odh storage` |
-| **Real-Time Event Stream** | ✅ | Push `binary_sensor.*` & `dahua_h5a_event` | `eventManager.attach` -> `client.notifyEventStream` | `odh events` |
+| Feature | Status | HA Entities & CLI (`odh`) | Port `37777` RPC / Config Table |
+| :--- | :---: | :--- | :--- |
+| **RTSP Live Stream & Snapshots** | ✅ | `camera.<cam>`<br/><sub>CLI: `odh snapshot -o snap.jpg`</sub> | `rtsp://<host>:554` (`/cam/realmonitor`, `subtype=0\|1`) |
+| **Privacy Mode (Lens Mask)** | ✅ / ➖ | `switch.<cam>_privacy_mode`<br/><sub>CLI: `odh privacy [on\|off]`</sub> | `AELensMask` (`Status: true/false`) |
+| **AI Human Detection** | ✅ | `switch.<cam>_human_detection`<br/><sub>CLI: `odh human-detect [on\|off]`</sub> | `SmartMotionDetect` (`ObjectTypes.Human`) |
+| **AI Pet / Vehicle Detection** | ✅ | `switch.<cam>_pet_detection`<br/><sub>CLI: `odh pet-detect [on\|off]`</sub> | `SmartMotionDetect` (`ObjectTypes.Animal` / `Vehicle`) |
+| **Smart Auto-Tracking (PTZ)** | ✅ / ➖ | `switch.<cam>_smart_tracking`<br/><sub>CLI: `odh smart-track [on\|off]`</sub> | `SmartMotionDetect` (`SmartTrack`) |
+| **Motion Detection** | ✅ | `switch.<cam>_motion_detection`<br/><sub>CLI: `odh motion-detect [on\|off]`</sub> | `MotionDetect` + `SmartMotionDetect` |
+| **Sound / Baby Cry Detection** | ✅ / ➖ | `switch.<cam>_audio_detection`<br/><sub>CLI: `odh audio-detect [on\|off]`</sub> | `AudioDetect` |
+| **Night Vision & Illumination** | ✅ | `select.<cam>_night_vision_mode`<br/><sub>CLI: `odh night-vision [auto\|night\|day]`</sub> | `Lighting` / `Lighting_V2` + `VideoInDayNight` |
+| **Image Flip & Mirror** | ✅ | `switch.<cam>_flip`, `switch.<cam>_mirror`<br/><sub>CLI: `odh flip`, `odh mirror`</sub> | `VideoInOptions` + `VideoImageControl` |
+| **Mic / Speaker Volume** | ✅ | `number.<cam>_microphone_volume`, `number.<cam>_speaker_volume`<br/><sub>CLI: `odh volume`</sub> | `AudioInputVolume`, `AudioOutputVolume`, `Encode` |
+| **Built-in Siren** | ✅ | `button.<cam>_siren`<br/><sub>CLI: `odh siren`</sub> | `speak.startPlay` / `CoaxialControlIO` |
+| **PTZ & Presets** | ✅ / ➖ | `button.<cam>_ptz_*`, `select.<cam>_ptz_preset`<br/><sub>CLI: `odh ptz ...`</sub> | `ptz.factory.instance` -> `ptz.*` |
+| **MicroSD Telemetry** | ✅ | `sensor.<cam>_sd_*`<br/><sub>CLI: `odh storage`</sub> | `storage.getDeviceAllInfo` |
+| **Real-Time Events** | ✅ | Push `binary_sensor.*` & `dahua_h5a_event`<br/><sub>CLI: `odh events`</sub> | `eventManager.attach` -> `client.notifyEventStream` |
 
 ---
 

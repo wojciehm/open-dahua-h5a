@@ -80,10 +80,10 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 # Hardware, firmware, and RTSP URLs
 odh info
 
-# Complete camera state (privacy, AI, LED, night vision, volumes, PTZ, MicroSD, active alarms)
+# Full camera state (privacy, AI, LED, night vision, PTZ, MicroSD)
 odh status
 
-# Toggle Privacy Mode (on models with AELensMask shutter, e.g. DH-H5A)
+# Toggle Privacy Mode (models with AELensMask shutter, e.g. DH-H5A)
 odh privacy on
 odh privacy off
 
@@ -123,7 +123,10 @@ async def main() -> None:
         password="...",
     ) as cam:
         info = await cam.get_device_info()
-        print(f"Connected to {info.device_type} ({info.machine_name}) FW {info.software_version}")
+        print(
+            f"Connected to {info.device_type} "
+            f"({info.machine_name}) FW {info.software_version}"
+        )
 
         state = await cam.get_full_state()
         print("Privacy Mode:", state.privacy_mode)

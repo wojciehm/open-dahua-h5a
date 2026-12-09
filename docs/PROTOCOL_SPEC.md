@@ -97,7 +97,8 @@ Disassembly of `OnCheckPasswordPacket` (`0x1eb00`) and `DH_Superencipherment` (`
 Reconstructed from `sendJsonPacket_dvr2` (`0x453910` in `libdhnetsdk.so`):
 - On the main NetSDK connection (`subconn_id == -1`), **no 4-byte prefix** is prepended to the JSON body (`hdr[14] = 0`), and **`session_id` MUST be written to `hdr[24:28]`**:
   ```python
-  json_bytes = json.dumps(req, separators=(",", ":")).encode("utf-8") + b"\n\x00"
+  raw = json.dumps(req, separators=(",", ":")).encode("utf-8")
+  json_bytes = raw + b"\n\x00"
   hdr = bytearray(32)
   hdr[0] = 0xF6
   struct.pack_into("<I", hdr, 4, len(json_bytes))
@@ -130,8 +131,8 @@ Reconstructed from `sendJsonPacket_dvr2` (`0x453910` in `libdhnetsdk.so`):
 | **Microphone Volume** | `AudioInputVolume` | `table[0]` | `0..100` (`int`) |
 | **Speaker Volume** | `AudioOutputVolume` | `table[0]` | `0..100` (`int`) |
 | **Microphone Noise Reduction** | `AudioInDenoise` | `table[0]["enable"]` | `true` / `false` |
-| **RTSP Stream Audio Enable** | `Encode` | `table[0]["MainFormat"][0]["AudioEnable"]` | `true` / `false` |
-| **Siren Sound & Duration** | `Sound` | `AlarmSound`, `AlarmSoundDuration`, `AlarmSoundVolume` | `"/usr/data/audiofiles/siren/alarm.wav"`, `1..300` s, `0..100` |
+| **RTSP Stream Audio Enable** | `Encode` | `MainFormat[0]["AudioEnable"]` | `true` / `false` |
+| **Siren Sound & Duration** | `Sound` | `AlarmSound`, `AlarmSoundDuration`, `AlarmSoundVolume` | `.../siren/alarm.wav`, `1..300` s, `0..100` |
 
 ### 5.2 Object-Oriented RPC Services (`ptz`, `speak`, `CoaxialControlIO`, `storage`, `eventManager`)
 

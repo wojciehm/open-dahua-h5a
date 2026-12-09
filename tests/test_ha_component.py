@@ -35,7 +35,7 @@ def test_hacs_and_manifest_valid_json() -> None:
     assert manifest["domain"] == "dahua_h5a"
     assert manifest["name"] == "Open Dahua (Local NetSDK)"
     assert manifest["config_flow"] is True
-    assert manifest["version"] == "0.3.0"
+    assert manifest["version"] == "0.4.0"
 
     strings = json.loads((CC_DIR / "strings.json").read_text(encoding="utf-8"))
     expected_paths = _collect_key_paths(strings)
@@ -97,3 +97,8 @@ def test_all_component_python_files_compile_and_respect_safety_invariants() -> N
     cf_src = (CC_DIR / "config_flow.py").read_text(encoding="utf-8")
     assert "async def async_step_reauth(" in cf_src
     assert "async def async_step_reauth_confirm(" in cf_src
+
+    for shared_name in ("client.py", "detection.py", "exceptions.py", "models.py", "protocol.py"):
+        standalone = (REPO_ROOT / "open_dahua" / shared_name).read_text(encoding="utf-8")
+        bundled = (CC_DIR / "api" / shared_name).read_text(encoding="utf-8")
+        assert standalone == bundled, f"API drift between open_dahua and custom_components in {shared_name}"

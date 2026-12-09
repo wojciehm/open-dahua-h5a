@@ -105,8 +105,8 @@
         "name": "Tryb detekcji",
         "state": {
           "scheduled": "Według harmonogramu",
-          "on": "Wymuszone włączenie",
-          "off": "Wyłączone"
+          "on": "Włączony (wymuszony)",
+          "off": "Wyłączony"
         }
       }
     },

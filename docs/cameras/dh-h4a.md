@@ -1,5 +1,9 @@
 # Dahua `DH-H4A` (Hero A1)
 
+<p align="center">
+  <img src="../../assets/dahua-h4a-camera.webp" alt="Dahua DH-H4A (Hero A1) Indoor 4MP Wi-Fi Pan/Tilt Camera" width="200" />
+</p>
+
 - **Support Tier:** **Tier 2 — Community Tested: detection controls and state polling**
 - **Form Factor:** Indoor 4MP Wi-Fi pan/tilt camera
 - **Tested Firmware:** `2.840.0000000.9.R` (`BuildDate: 2025-05-15`)

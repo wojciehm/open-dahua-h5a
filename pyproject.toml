@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "open-dahua"
-version = "0.3.0"
+version = "0.4.0"
 description = "Open Dahua — Clean-room async Python library and CLI (odh) for local control of modern HTTP-less Dahua & Imou cameras over Port 37777 (NetSDK DVR2 + JSON-RPC)"
 readme = "README.md"
 license = { text = "MIT" }

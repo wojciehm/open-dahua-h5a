@@ -1,0 +1,38 @@
+name: Dependabot Auto-Approve & Merge
+
+on:
+  workflow_run:
+    workflows: ["Validate"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    steps:
+      - name: Approve and merge verified Dependabot PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          PR_NUM=$(gh pr list --repo "$REPO" --state open --json number,headRefOid,author \
+            --jq '.[] | select(.headRefOid == env.HEAD_SHA and .author.login == "app/dependabot") | .number' | head -n 1)
+
+          if [ -z "$PR_NUM" ]; then
+            echo "No open Dependabot PR matched commit $HEAD_SHA"
+            exit 0
+          fi
+
+          echo "Validate CI passed for Dependabot PR #$PR_NUM ($HEAD_SHA) — approving and enabling auto-merge..."
+          gh pr review "$PR_NUM" --repo "$REPO" --approve \
+            --body "Automatically approved after pytest, HACS, Hassfest, and Dependency Review passed."
+          gh pr merge "$PR_NUM" --repo "$REPO" --auto --squash || \
+            gh pr merge "$PR_NUM" --repo "$REPO" --squash

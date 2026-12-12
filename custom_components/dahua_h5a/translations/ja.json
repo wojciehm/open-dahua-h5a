@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "画像反転 (180° 天井設置)"
+      },
+      "light_on_motion": {
+        "name": "動体検知時にライト点灯"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "音声検知感度"
+      },
+      "light_on_motion_duration": {
+        "name": "動体検知時の点灯時間"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "ステータス LED"
+      },
+      "white_light": {
+        "name": "白色ライト"
       }
     },
     "sensor": {

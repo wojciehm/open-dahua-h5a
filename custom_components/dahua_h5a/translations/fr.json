@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Retournement d'image (180° montage plafond)"
+      },
+      "light_on_motion": {
+        "name": "Lumière sur mouvement"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Sensibilité de détection sonore"
+      },
+      "light_on_motion_duration": {
+        "name": "Durée d'éclairage sur mouvement"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "LED d'état"
+      },
+      "white_light": {
+        "name": "Lumière blanche"
       }
     },
     "sensor": {

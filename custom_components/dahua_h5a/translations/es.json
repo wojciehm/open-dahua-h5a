@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Voltear imagen (180° montaje en techo)"
+      },
+      "light_on_motion": {
+        "name": "Luz al detectar movimiento"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Sensibilidad de detección de sonido"
+      },
+      "light_on_motion_duration": {
+        "name": "Duración de luz por movimiento"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "LED indicador de estado"
+      },
+      "white_light": {
+        "name": "Luz blanca"
       }
     },
     "sensor": {

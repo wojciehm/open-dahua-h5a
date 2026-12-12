@@ -24,6 +24,7 @@ class DahuaH5ABinarySensorDescription(BinarySensorEntityDescription):
     """Describe a Dahua H5A binary sensor."""
 
     is_on_fn: Callable[[DahuaH5ACoordinator], bool]
+    supported_fn: Callable[[DahuaH5ACoordinator], bool] = lambda coord: True
 
 
 BINARY_SENSOR_DESCRIPTIONS: tuple[DahuaH5ABinarySensorDescription, ...] = (
@@ -66,6 +67,15 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[DahuaH5ABinarySensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         is_on_fn=lambda coord: bool(coord.data and coord.data.status_led),
     ),
+    DahuaH5ABinarySensorDescription(
+        key="white_light",
+        translation_key="white_light",
+        icon="mdi:lightbulb-on-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        is_on_fn=lambda coord: bool(coord.data and coord.data.white_light_active),
+        # Read-only: only models whose CoaxialControlIO.getStatus reports WhiteLight.
+        supported_fn=lambda coord: bool(coord.data and coord.data.white_light_supported),
+    ),
 )
 
 
@@ -79,6 +89,7 @@ async def async_setup_entry(
     async_add_entities(
         DahuaH5ABinarySensor(coordinator, description)
         for description in BINARY_SENSOR_DESCRIPTIONS
+        if description.supported_fn(coordinator)
     )
 
 

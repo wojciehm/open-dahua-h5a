@@ -121,3 +121,35 @@ trigger_siren:
           min: 1
           max: 60
           mode: slider
+
+rpc:
+  name: Raw JSON-RPC (diagnostic)
+  description: >-
+    Send a raw 0xf6 JSON-RPC request to the camera and return its response. Intended for
+    probing new Dahua/Imou models; writes are your own responsibility.
+  target:
+    entity:
+      integration: dahua_h5a
+      domain: camera
+  fields:
+    method:
+      name: Method
+      description: RPC method, e.g. configManager.getConfig.
+      required: true
+      example: configManager.getConfig
+      selector:
+        text:
+    params:
+      name: Parameters
+      description: JSON parameters for the method.
+      example: '{"name": "MotionDetect"}'
+      selector:
+        object:
+    object_id:
+      name: Object ID
+      description: Optional RPC object id for object-scoped methods.
+      selector:
+        number:
+          min: 0
+          max: 4294967295
+          mode: box

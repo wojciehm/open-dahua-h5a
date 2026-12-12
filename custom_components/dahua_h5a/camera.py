@@ -8,7 +8,7 @@ import voluptuous as vol
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -19,6 +19,7 @@ from .const import (
     SERVICE_PTZ_MOVE,
     SERVICE_PTZ_REMOVE_PRESET,
     SERVICE_PTZ_SET_PRESET,
+    SERVICE_RPC,
     SERVICE_TRIGGER_SIREN,
 )
 from .coordinator import DahuaH5ACoordinator
@@ -78,6 +79,16 @@ async def async_setup_entry(
             ),
         },
         "async_trigger_siren",
+    )
+    platform.async_register_entity_service(
+        SERVICE_RPC,
+        {
+            vol.Required("method"): vol.All(str, vol.Match(r"^[A-Za-z0-9_.]+$")),
+            vol.Optional("params"): vol.Any(dict, list, str, int, float, bool, None),
+            vol.Optional("object_id"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        },
+        "async_rpc",
+        supports_response=SupportsResponse.ONLY,
     )
 
 
@@ -190,6 +201,18 @@ class DahuaH5ACamera(DahuaH5AEntity, Camera):
         )
         await self.coordinator.async_execute(
             self.coordinator.client.trigger_siren, True
+        )
+
+    async def async_rpc(
+        self, method: str, params: Any = None, object_id: int | None = None
+    ) -> dict[str, Any]:
+        """Diagnostic: send a raw JSON-RPC call and return the camera's response.
+
+        Intended for probing new Dahua/Imou models. Read-style methods (``get*``) are
+        safe; any write is the caller's responsibility.
+        """
+        return await self.coordinator.async_execute(
+            self.coordinator.client.call_rpc, method, params, object_id
         )
 
     @property

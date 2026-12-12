@@ -24,6 +24,7 @@ class DahuaH5ASwitchDescription(SwitchEntityDescription):
     value_fn: Callable[[CameraState], bool]
     turn_on_fn: Callable[[DahuaH5AClient], Awaitable[bool]]
     turn_off_fn: Callable[[DahuaH5AClient], Awaitable[bool]]
+    supported_fn: Callable[[CameraState], bool] = lambda s: True
 
 
 SWITCH_DESCRIPTIONS: tuple[DahuaH5ASwitchDescription, ...] = (
@@ -102,6 +103,16 @@ SWITCH_DESCRIPTIONS: tuple[DahuaH5ASwitchDescription, ...] = (
         turn_on_fn=lambda c: c.set_mirror_flip(flip=True),
         turn_off_fn=lambda c: c.set_mirror_flip(flip=False),
     ),
+    DahuaH5ASwitchDescription(
+        key="light_on_motion",
+        translation_key="light_on_motion",
+        icon="mdi:lightbulb-on",
+        entity_category=EntityCategory.CONFIG,
+        value_fn=lambda s: s.lighting_link_enabled,
+        turn_on_fn=lambda c: c.set_lighting_link(enabled=True),
+        turn_off_fn=lambda c: c.set_lighting_link(enabled=False),
+        supported_fn=lambda s: s.lighting_link_supported,
+    ),
 )
 
 
@@ -115,6 +126,7 @@ async def async_setup_entry(
     async_add_entities(
         DahuaH5ASwitch(coordinator, description)
         for description in SWITCH_DESCRIPTIONS
+        if description.supported_fn(coordinator.data)
     )
 
 

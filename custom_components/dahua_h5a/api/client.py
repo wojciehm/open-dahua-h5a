@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 import json
+import logging
 from pathlib import Path
 import struct
 from typing import Any
 from urllib.parse import quote
 
-from .exceptions import DahuaH5AError, DahuaRpcError
+from .exceptions import DahuaAuthError, DahuaH5AError, DahuaRpcError
 from .models import (
     CameraEvent,
     CameraState,
@@ -20,6 +21,8 @@ from .models import (
     StorageInfo,
 )
 from .protocol import DahuaNetSdkProtocolClient
+
+_LOGGER = logging.getLogger(__name__)
 
 RPC_INTERFACE_NOT_FOUND = 268632064
 
@@ -302,6 +305,60 @@ class DahuaH5AClient:
             raise DahuaH5AError("MotionDetect table is empty or unavailable")
         table[0]["Enable"] = bool(enabled)
         return await self.set_config("MotionDetect", table)
+
+    # -------------------------------------------------------------------------
+    # 3b. Light-on-motion deterrence (MotionDetect.EventHandler.LightingLink)
+    # -------------------------------------------------------------------------
+
+    _LIGHTING_LINK_DURATION_KEYS = ("LightDuration", "Duration")
+
+    async def get_lighting_link(self) -> dict[str, Any] | None:
+        """Return the `LightingLink` event handler of MotionDetect[0], or None if absent.
+
+        Models without a deterrence light do not carry this key, in which case the
+        related entities are not registered.
+        """
+        table = await self.get_config("MotionDetect")
+        if not isinstance(table, list) or not table:
+            return None
+        handler = (table[0].get("EventHandler") or {}).get("LightingLink")
+        return handler if isinstance(handler, dict) else None
+
+    async def set_lighting_link(
+        self, enabled: bool | None = None, duration: int | None = None
+    ) -> bool:
+        """Enable/disable the local light-on-motion link and/or set its on-time (seconds)."""
+        table = await self.get_config("MotionDetect")
+        handler = None
+        if isinstance(table, list) and table:
+            handler = (table[0].get("EventHandler") or {}).get("LightingLink")
+        if not isinstance(handler, dict):
+            raise DahuaH5AError("MotionDetect.EventHandler.LightingLink is not available")
+        if enabled is not None:
+            handler["Enable"] = bool(enabled)
+        if duration is not None:
+            key = next((k for k in self._LIGHTING_LINK_DURATION_KEYS if k in handler), None)
+            if key is None:
+                raise DahuaH5AError("LightingLink has no duration field on this camera")
+            handler[key] = int(duration)
+        return await self.set_config("MotionDetect", table)
+
+    @classmethod
+    def lighting_link_duration(cls, handler: dict[str, Any]) -> int | None:
+        """Return the on-time in seconds from a LightingLink dict, if the model has one."""
+        for key in cls._LIGHTING_LINK_DURATION_KEYS:
+            if key in handler:
+                try:
+                    return int(handler[key])
+                except (TypeError, ValueError):
+                    return None
+        return None
+
+    async def call_rpc(
+        self, method: str, params: Any = None, object_id: int | None = None
+    ) -> dict[str, Any]:
+        """Diagnostic raw JSON-RPC call (used by the `dahua_h5a.rpc` service)."""
+        return await self.rpc(method, params, object_id=object_id, raise_on_error=False)
 
     # -------------------------------------------------------------------------
     # 4. Abnormal Sound / Baby Cry Detection (AudioDetect)
@@ -602,6 +659,7 @@ class DahuaH5AClient:
         return {
             "siren_active": speaker_on,
             "white_light_active": white_light_on,
+            "white_light_supported": "WhiteLight" in coax_status,
             "play_time_left": int(spk_info.get("PlayTimeLeft", 0)),
             "alarm_sound": alarm_file,
             "alarm_sound_duration": duration,
@@ -629,7 +687,13 @@ class DahuaH5AClient:
         return await self.set_config("Sound", sound_cfg)
 
     async def trigger_siren(self, active: bool = True) -> bool:
-        """Trigger or stop the built-in camera siren (`/usr/data/audiofiles/siren/alarm.wav`)."""
+        """Trigger or stop the built-in camera siren (`/usr/data/audiofiles/siren/alarm.wav`).
+
+        Only the siren (`Speaker`) is driven here. The white spotlight is exposed as a
+        read-only status (`CoaxialControlIO.getStatus` -> `WhiteLight`): on some outdoor
+        models `CoaxialControlIO.control` accepts a `WhiteLight` write but the firmware
+        treats it as a cloud-only no-op, so no writable light entity is offered.
+        """
         # 1. Try CoaxialControlIO.control
         coax_res = await self.rpc(
             "CoaxialControlIO.control",
@@ -865,24 +929,71 @@ class DahuaH5AClient:
             active[code] = bool(isinstance(indexes, list) and len(indexes) > 0)
         return active
 
+    async def _safe(self, name: str, call: Awaitable[Any], default: Any) -> Any:
+        """Await ``call`` and fall back to ``default`` if the model does not serve it.
+
+        Fixed-lens, indoor or outdoor models do not all expose the same config tables or
+        RPC interfaces. A missing table must not break the whole poll, so an
+        RPC "interface not found" reply is logged at debug level and replaced by ``default``.
+
+        ``DahuaAuthError`` is always re-raised untouched: Dahua firmware locks the account
+        after repeated failed logins, and Home Assistant must see the error to start
+        re-auth and stop polling. ``DahuaConnectionError`` and cancellation are also
+        propagated so a dropped socket is never reported as a healthy default state.
+        """
+        try:
+            return await call
+        except DahuaAuthError:
+            raise
+        except DahuaRpcError as err:
+            # Only "interface/table not served by this model" is a graceful fallback.
+            # Permission errors and malformed replies still surface so they are not
+            # masked as a healthy default state.
+            if not isinstance(err.error, dict) or err.error.get("code") != RPC_INTERFACE_NOT_FOUND:
+                raise
+            _LOGGER.debug("Skipping %s, not served by this camera: %s", name, err)
+            return default
+
     async def get_full_state(self) -> CameraState:
         """Fetch all camera states and settings in a single structured `CameraState`."""
-        privacy = await self.get_privacy_mode()
-        smart_cfg = await self.get_smart_motion_config()
-        motion = await self.get_motion_detection()
-        audio_cfg = await self.get_audio_detection()
-        led = await self.get_status_led()
-        nv = await self.get_night_vision()
-        orient = await self.get_image_orientation()
-        mic_vol = await self.get_mic_volume()
-        spk_vol = await self.get_speaker_volume()
-        denoise = await self.get_audio_denoise()
-        stream_audio = await self.get_stream_audio()
-        siren = await self.get_siren_status()
-        active_ev = await self.get_active_events()
-        ptz_st = await self.ptz_status()
-        presets = await self.ptz_get_presets()
-        storage = await self.get_storage_info()
+        base = CameraState()
+        privacy = await self._safe("privacy", self.get_privacy_mode(), base.privacy_mode)
+        smart_cfg = await self._safe("smart_motion", self.get_smart_motion_config(), {})
+        motion = await self._safe("motion", self.get_motion_detection(), base.motion_detection)
+        lighting = await self._safe("lighting_link", self.get_lighting_link(), None)
+        audio_cfg = await self._safe("audio_detection", self.get_audio_detection(), {})
+        led = await self._safe("status_led", self.get_status_led(), base.status_led)
+        nv = await self._safe(
+            "night_vision",
+            self.get_night_vision(),
+            {"ir_mode": base.ir_mode, "day_night_mode": base.day_night_mode},
+        )
+        orient = await self._safe(
+            "orientation",
+            self.get_image_orientation(),
+            {"mirror": base.mirror, "flip": base.flip, "rotate_90": base.rotate_90},
+        )
+        mic_vol = await self._safe("mic_volume", self.get_mic_volume(), base.mic_volume)
+        spk_vol = await self._safe("speaker_volume", self.get_speaker_volume(), base.speaker_volume)
+        denoise = await self._safe("audio_denoise", self.get_audio_denoise(), base.audio_denoise)
+        stream_audio = await self._safe(
+            "stream_audio", self.get_stream_audio(), base.stream_audio_enabled
+        )
+        siren = await self._safe(
+            "siren",
+            self.get_siren_status(),
+            {
+                "siren_active": base.siren_active,
+                "white_light_active": base.white_light_active,
+                "white_light_supported": base.white_light_supported,
+                "alarm_sound_duration": base.alarm_sound_duration,
+                "alarm_sound_volume": base.alarm_sound_volume,
+            },
+        )
+        active_ev = await self._safe("active_events", self.get_active_events(), {})
+        ptz_st = await self._safe("ptz_status", self.ptz_status(), base.ptz)
+        presets = await self._safe("ptz_presets", self.ptz_get_presets(), [])
+        storage = await self._safe("storage", self.get_storage_info(), base.storage)
 
         obj_types = smart_cfg.get("ObjectTypes") or {}
         return CameraState(
@@ -893,6 +1004,9 @@ class DahuaH5AClient:
             smart_track=bool(smart_cfg.get("SmartTrack", False)),
             smart_sensitivity=str(smart_cfg.get("Sensitivity", "Middle")),
             motion_detection=motion,
+            lighting_link_supported=lighting is not None,
+            lighting_link_enabled=bool(lighting and lighting.get("Enable", False)),
+            lighting_link_duration=self.lighting_link_duration(lighting) if lighting else None,
             audio_detection=bool(audio_cfg.get("Enable", False)),
             audio_anomaly_enabled=bool(audio_cfg.get("AnomalyDetect", False)),
             audio_anomaly_sensitivity=int(audio_cfg.get("AnomalySensitive", 50)),
@@ -908,6 +1022,7 @@ class DahuaH5AClient:
             stream_audio_enabled=stream_audio,
             siren_active=bool(siren["siren_active"]),
             white_light_active=bool(siren["white_light_active"]),
+            white_light_supported=bool(siren["white_light_supported"]),
             alarm_sound_duration=int(siren["alarm_sound_duration"]),
             alarm_sound_volume=int(siren["alarm_sound_volume"]),
             motion_active=active_ev.get("VideoMotion", False),

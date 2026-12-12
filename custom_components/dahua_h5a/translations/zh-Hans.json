@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "画面翻转 (180° 吊装)"
+      },
+      "light_on_motion": {
+        "name": "移动侦测联动灯光"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "声音检测灵敏度"
+      },
+      "light_on_motion_duration": {
+        "name": "移动侦测灯光时长"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "状态指示灯 LED"
+      },
+      "white_light": {
+        "name": "白光灯"
       }
     },
     "sensor": {

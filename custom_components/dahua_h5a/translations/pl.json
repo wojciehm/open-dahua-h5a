@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Odwrócenie obrazu (180° sufit)"
+      },
+      "light_on_motion": {
+        "name": "Światło przy ruchu"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Czułość detekcji dźwięku"
+      },
+      "light_on_motion_duration": {
+        "name": "Czas świecenia przy ruchu"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "Dioda statusu LED"
+      },
+      "white_light": {
+        "name": "Białe światło"
       }
     },
     "sensor": {

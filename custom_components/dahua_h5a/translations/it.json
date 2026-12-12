@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Capovolgi immagine (180° montaggio a soffitto)"
+      },
+      "light_on_motion": {
+        "name": "Luce al movimento"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Sensibilità rilevamento suoni"
+      },
+      "light_on_motion_duration": {
+        "name": "Durata luce al movimento"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "LED indicatore di stato"
+      },
+      "white_light": {
+        "name": "Luce bianca"
       }
     },
     "sensor": {

@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Beeld kantelen (180° plafondmontage)"
+      },
+      "light_on_motion": {
+        "name": "Licht bij beweging"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Gevoeligheid geluidsdetectie"
+      },
+      "light_on_motion_duration": {
+        "name": "Brandduur bij beweging"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "Statusindicator-LED"
+      },
+      "white_light": {
+        "name": "Wit licht"
       }
     },
     "sensor": {

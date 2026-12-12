@@ -88,6 +88,10 @@ class CameraState:
     smart_sensitivity: str = "Middle"
     # Classic Motion Detection (MotionDetect)
     motion_detection: bool = False
+    # Light-on-motion deterrence (MotionDetect[0].EventHandler.LightingLink)
+    lighting_link_supported: bool = False
+    lighting_link_enabled: bool = False
+    lighting_link_duration: int | None = None
     # Abnormal Sound / Baby Cry Detection (AudioDetect)
     audio_detection: bool = False
     audio_anomaly_enabled: bool = False
@@ -109,6 +113,7 @@ class CameraState:
     # Siren / Speaker Status
     siren_active: bool = False
     white_light_active: bool = False
+    white_light_supported: bool = False
     alarm_sound_duration: int = 10
     alarm_sound_volume: int = 100
     # Active Alarm / Event flags (live query via eventManager.getEventIndexes)

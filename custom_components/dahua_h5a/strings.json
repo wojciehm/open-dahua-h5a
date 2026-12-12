@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Image Flip (180° Ceiling Mount)"
+      },
+      "light_on_motion": {
+        "name": "Light on Motion"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Sound Detection Sensitivity"
+      },
+      "light_on_motion_duration": {
+        "name": "Light-on-Motion Duration"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "Status Indicator LED"
+      },
+      "white_light": {
+        "name": "White Light"
       }
     },
     "sensor": {

@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Bild drehen (180° Deckenmontage)"
+      },
+      "light_on_motion": {
+        "name": "Licht bei Bewegung"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Empfindlichkeit der Geräuscherkennung"
+      },
+      "light_on_motion_duration": {
+        "name": "Leuchtdauer bei Bewegung"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "Status-LED"
+      },
+      "white_light": {
+        "name": "Weißlicht"
       }
     },
     "sensor": {

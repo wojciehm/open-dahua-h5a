@@ -315,6 +315,69 @@ async def test_motion_switch_preserves_existing_schedule(camera_api: Any) -> Non
     assert fake.configs["MotionDetect"][0]["EventHandler"]["TimeSection"] == schedule
 
 
+@pytest.mark.asyncio
+async def test_unserved_config_table_falls_back_to_defaults(camera_api: Any) -> None:
+    client, fake = make_client(camera_api)
+    fake.failures["configManager.getConfig"] = camera_api.DahuaRpcError(
+        "configManager.getConfig", {"code": 268632064, "message": "InterfaceNotFound"}
+    )
+    state = await client._safe("x", client.get_config("Lighting"), {"fallback": True})
+    assert state == {"fallback": True}
+
+
+@pytest.mark.asyncio
+async def test_safe_never_swallows_auth_errors(camera_api: Any) -> None:
+    client, fake = make_client(camera_api)
+    error = camera_api.DahuaAuthError("Authentication failed")
+    fake.failures["configManager.getConfig"] = error
+    with pytest.raises(camera_api.DahuaAuthError) as raised:
+        await client._safe("x", client.get_config("Lighting"), None)
+    assert raised.value is error
+
+
+@pytest.mark.asyncio
+async def test_white_light_is_reported_read_only(camera_api: Any) -> None:
+    client, fake = make_client(camera_api)
+    fake.coax_status = {"Speaker": "Off", "WhiteLight": "On"}
+    state = await client.get_full_state()
+    assert state.white_light_supported is True
+    assert state.white_light_active is True
+    fake.coax_status = {"Speaker": "Off"}
+    state = await client.get_full_state()
+    assert state.white_light_supported is False
+
+
+@pytest.mark.asyncio
+async def test_lighting_link_roundtrip_preserves_other_handler_keys(camera_api: Any) -> None:
+    client, fake = make_client(camera_api)
+    assert (await client.get_full_state()).lighting_link_supported is False
+    handler = fake.configs["MotionDetect"][0].setdefault("EventHandler", {})
+    handler["TimeSection"] = [["1 00:00:00-23:59:59"]]
+    handler["LightingLink"] = {"Enable": False, "LightDuration": 30}
+    state = await client.get_full_state()
+    assert state.lighting_link_supported is True
+    assert state.lighting_link_enabled is False
+    assert state.lighting_link_duration == 30
+    await client.set_lighting_link(enabled=True, duration=45)
+    saved = fake.configs["MotionDetect"][0]["EventHandler"]
+    assert saved["LightingLink"] == {"Enable": True, "LightDuration": 45}
+    assert saved["TimeSection"] == [["1 00:00:00-23:59:59"]]
+
+
+@pytest.mark.asyncio
+async def test_set_lighting_link_requires_supported_model(camera_api: Any) -> None:
+    client, _ = make_client(camera_api)
+    with pytest.raises(camera_api.DahuaH5AError):
+        await client.set_lighting_link(enabled=True)
+
+
+@pytest.mark.asyncio
+async def test_call_rpc_returns_raw_response(camera_api: Any) -> None:
+    client, fake = make_client(camera_api)
+    resp = await client.call_rpc("magicBox.getDeviceType")
+    assert resp["params"]["type"] == fake.device_type
+
+
 def make_detection_controller(camera_api: Any, fake_client: Any, saved: Any = None) -> tuple[Any, list]:
     module = importlib.import_module(camera_api.__name__ + ".detection")
     persisted = []

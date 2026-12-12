@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Otočení obrazu (180° stropní montáž)"
+      },
+      "light_on_motion": {
+        "name": "Světlo při pohybu"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Citlivost detekce zvuku"
+      },
+      "light_on_motion_duration": {
+        "name": "Doba svícení při pohybu"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "Stavová LED dioda"
+      },
+      "white_light": {
+        "name": "Bílé světlo"
       }
     },
     "sensor": {

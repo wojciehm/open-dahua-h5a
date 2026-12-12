@@ -87,6 +87,9 @@
       },
       "flip": {
         "name": "Inverter imagem (180° montagem no teto)"
+      },
+      "light_on_motion": {
+        "name": "Luz ao detetar movimento"
       }
     },
     "select": {
@@ -119,6 +122,9 @@
       },
       "audio_sensitivity": {
         "name": "Sensibilidade de detecção de som"
+      },
+      "light_on_motion_duration": {
+        "name": "Duração da luz por movimento"
       }
     },
     "button": {
@@ -160,6 +166,9 @@
       },
       "status_led": {
         "name": "LED indicador de status"
+      },
+      "white_light": {
+        "name": "Luz branca"
       }
     },
     "sensor": {

@@ -11,7 +11,7 @@ from homeassistant.components.number import (
     NumberMode,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, EntityCategory
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -24,8 +24,9 @@ from .entity import DahuaH5AEntity
 class DahuaH5ANumberDescription(NumberEntityDescription):
     """Describe a Dahua H5A number entity."""
 
-    value_fn: Callable[[CameraState], int]
+    value_fn: Callable[[CameraState], int | None]
     set_value_fn: Callable[[DahuaH5AClient, int], Awaitable[bool]]
+    supported_fn: Callable[[CameraState], bool] = lambda s: True
 
 
 NUMBER_DESCRIPTIONS: tuple[DahuaH5ANumberDescription, ...] = (
@@ -68,6 +69,20 @@ NUMBER_DESCRIPTIONS: tuple[DahuaH5ANumberDescription, ...] = (
         value_fn=lambda s: s.audio_anomaly_sensitivity,
         set_value_fn=lambda c, v: c.set_audio_detection(enabled=True, sensitivity=v),
     ),
+    DahuaH5ANumberDescription(
+        key="light_on_motion_duration",
+        translation_key="light_on_motion_duration",
+        icon="mdi:timer-outline",
+        native_min_value=1,
+        native_max_value=300,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        mode=NumberMode.BOX,
+        entity_category=EntityCategory.CONFIG,
+        value_fn=lambda s: s.lighting_link_duration,
+        set_value_fn=lambda c, v: c.set_lighting_link(duration=v),
+        supported_fn=lambda s: s.lighting_link_supported and s.lighting_link_duration is not None,
+    ),
 )
 
 
@@ -81,6 +96,7 @@ async def async_setup_entry(
     async_add_entities(
         DahuaH5ANumber(coordinator, description)
         for description in NUMBER_DESCRIPTIONS
+        if description.supported_fn(coordinator.data)
     )
 
 
